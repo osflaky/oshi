@@ -2,15 +2,7 @@
 name: macOS CI
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - master
-    paths-ignore:
-      - '**.md'
-      - '**.yml'
-      - '**.yaml'
-
+- push
 jobs:
   # Runs full project on multiple JDKs
   testmatrix:
@@ -19,24 +11,27 @@ jobs:
       matrix:
         # Baseline support, Current LTS, Current GA, Current EA
         java: [11, 21, 23]
-        os: [macos-13, macos-14]
+        os:
+        - ubuntu-latest
+        - macos-latest
+        - windows-latest
       fail-fast: false
     name: JDK ${{ matrix.java }}, ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          java-version: ${{ matrix.java }}
-          distribution: 'zulu'
-          cache: 'maven'
-      - name: Test with Maven
-        run: ./mvnw clean test -B
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload Coverage
-        if: contains(matrix.java, '11') && contains(matrix.os, 'macos-13')
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+    - uses: actions/checkout@v4
+    - name: Set up JDK
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ matrix.java }}
+        distribution: 'zulu'
+        cache: 'maven'
+    - name: Test with Maven
+      run: ./mvnw clean test -B
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Upload Coverage
+      if: contains(matrix.java, '11') && contains(matrix.os, 'macos-13')
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}

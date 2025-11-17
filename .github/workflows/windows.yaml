@@ -2,15 +2,7 @@
 name: Windows CI
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - master
-    paths-ignore:
-      - '**.md'
-      - '**.yml'
-      - '**.yaml'
-
+- push
 jobs:
   # Runs current branch with multiple JDKs
   testmatrix:
@@ -18,29 +10,32 @@ jobs:
     strategy:
       matrix:
         java: [11, 17, 21]
-        os: [windows-2019, windows-2022]
+        os:
+        - ubuntu-latest
+        - macos-latest
+        - windows-latest
         include:
-          - java: 21
-            os: 'windows-2025'
-            experimental: true
+        - java: 21
+          os: 'windows-2025'
+          experimental: true
       fail-fast: false
     name: JDK ${{ matrix.java }}, ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          java-version: ${{ matrix.java }}
-          distribution: 'temurin'
-          cache: 'maven'
-      - name: Test with Maven
-        continue-on-error: ${{ matrix.experimental }}
-        run: ./mvnw clean test -B
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload Coverage
-        if: contains(matrix.java, '11') && contains(matrix.os, 'windows-2022')
-        uses: codecov/codecov-action@v5
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+    - uses: actions/checkout@v4
+    - name: Set up JDK
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ matrix.java }}
+        distribution: 'temurin'
+        cache: 'maven'
+    - name: Test with Maven
+      continue-on-error: ${{ matrix.experimental }}
+      run: ./mvnw clean test -B
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Upload Coverage
+      if: contains(matrix.java, '11') && contains(matrix.os, 'windows-2022')
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
